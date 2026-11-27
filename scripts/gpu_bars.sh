@@ -10,6 +10,7 @@ command -v nvidia-smi >/dev/null 2>&1 || exit 0
 # ---- options (one tmux call; defaults apply when unset or outside tmux) ----
 opt_label='GPU '
 opt_max_shown=8
+opt_spacing=on
 opt_show_mem=on
 opt_cache_ttl=5
 opt_color_low=green
@@ -27,6 +28,7 @@ if [ -n "$opts" ]; then
         case $key in
             @gpu_bars_label)      opt_label=$val ;;
             @gpu_bars_max_shown)  opt_max_shown=$val ;;
+            @gpu_bars_spacing)    opt_spacing=$val ;;
             @gpu_bars_show_mem)   opt_show_mem=$val ;;
             @gpu_bars_cache_ttl)  opt_cache_ttl=$val ;;
             @gpu_bars_color_low)  opt_color_low=$val ;;
@@ -83,6 +85,7 @@ fi
 # ---- render ------------------------------------------------------------------
 printf '%s\n' "$stats" | awk -F' *, *' \
     -v label="$opt_label" -v max_shown="$opt_max_shown" -v show_mem="$opt_show_mem" \
+    -v spacing="$opt_spacing" \
     -v c_low="$opt_color_low" -v c_mid="$opt_color_mid" \
     -v c_high="$opt_color_high" -v c_max="$opt_color_max" '
 BEGIN {
@@ -92,6 +95,9 @@ BEGIN {
     max_shown += 0
     if (max_shown < 1) max_shown = 8
     best_free = -1
+    # Full-height block glyphs fill the whole cell, so adjacent busy GPUs
+    # merge into one solid slab; a space keeps each card countable.
+    sep = (spacing == "on") ? " " : ""
 }
 NF >= 3 {
     # Non-numeric fields ("[N/A]", "[Not Supported]", e.g. MIG) coerce to 0.
@@ -111,12 +117,12 @@ NF >= 3 {
         else if (util < 60) c = c_mid
         else if (util < 90) c = c_high
         else                c = c_max
-        bars = bars sprintf("#[fg=%s]%s", c, bar[lvl])
+        bars = bars ((n > 1) ? sep : "") sprintf("#[fg=%s]%s", c, bar[lvl])
     }
 }
 END {
     if (n == 0) exit 0
-    extra = (n > max_shown) ? sprintf("+%d", n - max_shown) : ""
+    extra = (n > max_shown) ? sprintf("%s+%d", sep, n - max_shown) : ""
     out = sprintf("%s%s#[default]%s", label, bars, extra)
     if (show_mem == "on" && best_free >= 0) {
         # Floor the GiB figure: it is a "will my job fit" number.

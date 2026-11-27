@@ -3,9 +3,9 @@
 An at-a-glance NVIDIA GPU monitor for the tmux status line: **one bar per GPU**
 plus the **largest free memory block on any single GPU**.
 
-```
-GPU ▁▄▆█ 78G free
-```
+![tmux-gpu-bars in a tmux status line, showing eight GPUs as load shifts between them](assets/demo.gif)
+
+<sub>Simulated 8 × 80 GB node; regenerate with `demo/render.sh`.</sub>
 
 Each bar's height shows that GPU's utilisation, and its colour shows the load
 band (<20%, <60%, <90%, ≥90%). The memory figure is rounded down to whole GiB.
@@ -41,6 +41,7 @@ replaces the `#{gpu_bars}` placeholder in those options.
 |---|---|---|
 | `@gpu_bars_label` | `"GPU "` | Text printed before the bars (`""` to hide) |
 | `@gpu_bars_max_shown` | `8` | Max bars; further GPUs are summarised as `+N` |
+| `@gpu_bars_spacing` | `on` | Space between bars; `off` packs them (adjacent full bars then merge) |
 | `@gpu_bars_show_mem` | `on` | Show the largest free block (`off` to hide) |
 | `@gpu_bars_cache_ttl` | `5` | Seconds to reuse an `nvidia-smi` result (`0` disables) |
 | `@gpu_bars_color_low` | `green` | Utilisation <20%; ≥50% of one card free |
@@ -76,6 +77,10 @@ reloading the plugin.
   on macOS and Linux (dash + mawk).
 
 ## Development
+
+`demo/render.sh` re-records `assets/demo.gif` with
+[VHS](https://github.com/charmbracelet/vhs): the real plugin, a throwaway tmux
+server, and a fake `nvidia-smi` replaying a scripted load pattern.
 
 ```sh
 sh tests/run.sh          # fakes nvidia-smi/tmux on PATH; no dependencies

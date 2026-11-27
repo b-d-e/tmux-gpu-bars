@@ -52,7 +52,7 @@ check "nvidia-smi fails -> silent" "" "$(run FAIL "$NOCACHE")"
 check "no GPUs listed -> silent" "" "$(run empty.csv "$NOCACHE")"
 
 check "four GPUs, mixed load, defaults" \
-    'GPU #[fg=green]▁#[fg=yellow]▄#[fg=colour208]▆#[fg=red]█#[default] #[fg=green]78G free#[default]' \
+    'GPU #[fg=green]▁ #[fg=yellow]▄ #[fg=colour208]▆ #[fg=red]█#[default] #[fg=green]78G free#[default]' \
     "$(run four_mixed.csv "$NOCACHE")"
 
 check "single idle GPU" \
@@ -61,11 +61,11 @@ check "single idle GPU" \
 
 # MIG: util [N/A] -> 0; row with no memory totals ignored for headroom.
 check "MIG / N/A fields" \
-    'GPU #[fg=green]▁#[fg=green]▁#[default] #[fg=green]35G free#[default]' \
+    'GPU #[fg=green]▁ #[fg=green]▁#[default] #[fg=green]35G free#[default]' \
     "$(run mig.csv "$NOCACHE")"
 
 check "more GPUs than max_shown" \
-    'GPU #[fg=yellow]▅#[fg=yellow]▅#[fg=yellow]▅#[default]+7 #[fg=green]15G free#[default]' \
+    'GPU #[fg=yellow]▅ #[fg=yellow]▅ #[fg=yellow]▅#[default] +7 #[fg=green]15G free#[default]' \
     "$(run ten.csv "$NOCACHE
 @gpu_bars_max_shown 3")"
 
@@ -79,6 +79,11 @@ check "custom label, colours, mem off" \
 check "low headroom is red" \
     'GPU #[fg=red]█#[default] #[fg=red]0G free#[default]' \
     "$(printf '100, 16000, 16384\n' >"$FIX/.tmp_full.csv"; run .tmp_full.csv "$NOCACHE"; rm -f "$FIX/.tmp_full.csv")"
+
+check "spacing off packs bars" \
+    'GPU #[fg=green]▁#[fg=yellow]▄#[fg=colour208]▆#[fg=red]█#[default] #[fg=green]78G free#[default]' \
+    "$(run four_mixed.csv "$NOCACHE
+@gpu_bars_spacing off")"
 
 # Cache: second call within TTL must not re-query nvidia-smi.
 work=$(mktemp -d); mkbin "$work/bin"
