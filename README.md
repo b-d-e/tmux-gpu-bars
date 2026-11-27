@@ -76,10 +76,6 @@ reloading the plugin.
 
 ## Development
 
-`demo/render.sh` re-records `assets/demo.gif` with
-[VHS](https://github.com/charmbracelet/vhs): the real plugin, a throwaway tmux
-server, and a fake `nvidia-smi` replaying a scripted load pattern.
-
 ```sh
 sh tests/run.sh          # fakes nvidia-smi/tmux on PATH; no dependencies
 shellcheck gpu-bars.tmux scripts/*.sh tests/*.sh
