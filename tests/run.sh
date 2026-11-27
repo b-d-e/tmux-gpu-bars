@@ -6,12 +6,24 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SCRIPT="$ROOT/scripts/gpu_bars.sh"
 FIX="$ROOT/tests/fixtures"
 pass=0 fail=0
+SH=$(command -v sh)
+AWK=${AWK:-awk}   # e.g. AWK=mawk sh tests/run.sh
+
+# Populate a bin dir with only the tools the renderer needs, so a real
+# nvidia-smi or tmux on the host can never leak into a test.
+mkbin() {
+    mkdir "$1"
+    for tool in cat date grep head id mktemp mv rm tail timeout; do
+        p=$(command -v "$tool") && ln -s "$p" "$1/$tool"
+    done
+    ln -s "$(command -v "$AWK")" "$1/awk"
+}
 
 # run <fixture|-> <tmux-options-text> : prints renderer output
 #   fixture "-" means no nvidia-smi on PATH; "FAIL" means nvidia-smi exits 1.
 run() {
     work=$(mktemp -d)
-    mkdir "$work/bin"
+    mkbin "$work/bin"
     case $1 in
         -) ;;
         FAIL) printf '#!/bin/sh\nexit 1\n' >"$work/bin/nvidia-smi" ;;
@@ -19,9 +31,8 @@ run() {
     esac
     printf '%s\n' "$2" >"$work/opts"
     printf '#!/bin/sh\ncat "%s"\n' "$work/opts" >"$work/bin/tmux"
-    chmod +x "$work/bin/"*
-    # Minimal PATH so a real nvidia-smi on the host can't leak in.
-    PATH="$work/bin:/usr/bin:/bin" TMPDIR="$work" sh "$SCRIPT"
+    chmod +x "$work/bin/nvidia-smi" "$work/bin/tmux" 2>/dev/null
+    PATH="$work/bin" TMPDIR="$work" "$SH" "$SCRIPT"
     rm -rf "$work"
 }
 
@@ -70,12 +81,12 @@ check "low headroom is red" \
     "$(printf '100, 16000, 16384\n' >"$FIX/.tmp_full.csv"; run .tmp_full.csv "$NOCACHE"; rm -f "$FIX/.tmp_full.csv")"
 
 # Cache: second call within TTL must not re-query nvidia-smi.
-work=$(mktemp -d); mkdir "$work/bin"
+work=$(mktemp -d); mkbin "$work/bin"
 printf '#!/bin/sh\necho x >>"%s/calls"\ncat "%s"\n' "$work" "$FIX/single_idle.csv" >"$work/bin/nvidia-smi"
 printf '#!/bin/sh\necho "@gpu_bars_cache_ttl 60"\n' >"$work/bin/tmux"
-chmod +x "$work/bin/"*
-a=$(PATH="$work/bin:/usr/bin:/bin" TMPDIR="$work" sh "$SCRIPT")
-b=$(PATH="$work/bin:/usr/bin:/bin" TMPDIR="$work" sh "$SCRIPT")
+chmod +x "$work/bin/nvidia-smi" "$work/bin/tmux" 2>/dev/null
+a=$(PATH="$work/bin" TMPDIR="$work" "$SH" "$SCRIPT")
+b=$(PATH="$work/bin" TMPDIR="$work" "$SH" "$SCRIPT")
 check "cache: same output" "$a" "$b"
 check "cache: one query" "1" "$(wc -l <"$work/calls" | tr -d ' ')"
 rm -rf "$work"
