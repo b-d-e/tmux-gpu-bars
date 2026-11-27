@@ -10,21 +10,6 @@ GPU ▁▄▆█ 78G free
 Each bar's height shows that GPU's utilisation, and its colour shows the load
 band (<20%, <60%, <90%, ≥90%). The memory figure is rounded down to whole GiB.
 
-## Why another GPU widget?
-
-Most existing GPU widgets show *averaged* utilisation and *pooled* memory.
-On shared multi-GPU machines those numbers are misleading:
-
-- **Averages hide imbalance.** `50%` could mean every card is half busy, or
-  that half the cards are pegged and half are idle. Per-GPU bars show which.
-- **Pooled memory doesn't tell you whether a job fits.** One full 80 GB card
-  plus three empty ones and four quarter-full ones both show "75% free". What
-  matters for launching a job is the biggest free block on *one* device, so
-  that's the number shown here.
-
-It also **prints nothing on machines without an NVIDIA GPU**, so you can use
-one `status-right` on your laptop, login nodes and GPU boxes alike.
-
 ## Install
 
 ### With [TPM](https://github.com/tmux-plugins/tpm)
