@@ -5,8 +5,6 @@ plus the **largest free memory block on any single GPU**.
 
 ![tmux-gpu-bars in a tmux status line, showing eight GPUs as load shifts between them](assets/demo.gif)
 
-<sub>Simulated 8 × 80 GB node; regenerate with `demo/render.sh`.</sub>
-
 Each bar's height shows that GPU's utilisation, and its colour shows the load
 band (<20%, <60%, <90%, ≥90%). The memory figure is rounded down to whole GiB.
 
